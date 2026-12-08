@@ -284,14 +284,16 @@ function HintArrow({ from, to }: { from: Square; to: Square }) {
   const x2 = to.c + 0.5, y2 = 7.5 - to.r
   const len = Math.hypot(x2 - x1, y2 - y1)
   const angle = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI
-  const head = 0.42
+  const head = 0.32
+  // Stop a little short of the target's centre so the arrow doesn't cover the piece
+  const tip = len - 0.12
 
   return (
     <svg className="hint-arrow" viewBox="0 0 8 8" aria-hidden="true">
       <g transform={`translate(${x1} ${y1}) rotate(${angle})`}>
         <g className="hint-arrow__body">
-          <rect x={0.15} y={-0.11} width={len - head - 0.15} height={0.22} />
-          <polygon points={`${len - head},-0.3 ${len},0 ${len - head},0.3`} />
+          <rect x={0.2} y={-0.08} width={tip - head - 0.2} height={0.16} />
+          <polygon points={`${tip - head},-0.23 ${tip},0 ${tip - head},0.23`} />
         </g>
       </g>
     </svg>
