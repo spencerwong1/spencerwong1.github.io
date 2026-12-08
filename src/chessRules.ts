@@ -1,193 +1,152 @@
-export type PieceType = 
-'pawn' |
-'rook' |
-'knight'|
-'bishop'|
-'queen' |
-'king' |
-'ezmail' |
-'dropfinder'|
-'github'|
-'linkedin'|
-'profile'|
-'cryptoKraker'|
-'chess';
+export type WhitePieceType = 'pawn' | 'rook' | 'knight' | 'bishop' | 'queen' | 'king';
 
-export type Piece = {
-  type: PieceType;
-  moved: boolean;
-  color: 'white' | 'black';
-};
+// Black "pieces" are the portfolio items you capture to reveal their card
+export type BlackPieceType =
+  | 'ezmail'
+  | 'dropfinder'
+  | 'github'
+  | 'linkedin'
+  | 'profile'
+  | 'cryptoKraker'
+  | 'chess'
+  | 'folio';
+
+export type PieceType = WhitePieceType | BlackPieceType;
+
+export type Piece =
+  | { type: WhitePieceType; moved: boolean; color: 'white' }
+  | { type: BlackPieceType; moved: boolean; color: 'black' };
+
 export type Board = (Piece | null)[][];
 
-// helper: clone board deeply
+// r 0 is White's back rank, c 0 is the a-file
+export type Square = { r: number; c: number };
+
+export const sameSquare = (a: Square | null, b: Square | null) =>
+  !!a && !!b && a.r === b.r && a.c === b.c;
+
+const FILES = 'abcdefgh';
+export const squareName = ({ r, c }: Square) => `${FILES[c]}${r + 1}`;
+
 function cloneBoard(board: Board): Board {
   return board.map(row => row.map(p => (p ? { ...p } : null)));
 }
 
-export function doMove(
-  board: Board,
-  fr: number, fc: number,
-  tr: number, tc: number
-): Board {
-  const b2 = cloneBoard(board);
-  const piece = b2[fr][fc]!;
-  b2[fr][fc] = null;
-
-  // Castling?
-  if (piece.type === 'king' && fr === tr && Math.abs(tc - fc) === 2) {
-    const dir = tc > fc ? +1 : -1;
-    piece.moved = true;
-    b2[tr][tc] = piece;
-
-    const rookC = dir > 0 ? 7 : 0;
-    const newRookC = tc - dir;
-    const rook = b2[fr][rookC]!;
-    b2[fr][rookC] = null;
-    rook.moved = true;
-    b2[fr][newRookC] = rook;
-
-  } else {
-    if (piece.type === 'pawn' && tr === 7) {
-      b2[tr][tc] = { type: 'queen', moved: true, color: piece.color };
-    } else {
-      piece.moved = true;
-      b2[tr][tc] = piece;
-    }
-  }
-  return b2;
-}
-
-// onBoard helper
-function onBoard(r: number, c: number) {
+function onBoard({ r, c }: Square) {
   return r >= 0 && r < 8 && c >= 0 && c < 8;
 }
 
+const BACK_RANK: WhitePieceType[] = ['rook', 'knight', 'bishop', 'queen', 'king', 'bishop', 'knight', 'rook'];
+
+const BLACK_PLACEMENTS: { r: number; c: number; type: BlackPieceType }[] = [
+  { r: 6, c: 3, type: 'dropfinder' },
+  { r: 5, c: 5, type: 'ezmail' },
+  { r: 7, c: 6, type: 'github' },
+  { r: 6, c: 1, type: 'linkedin' },
+  { r: 4, c: 2, type: 'profile' },
+  { r: 4, c: 7, type: 'cryptoKraker' },
+  { r: 2, c: 4, type: 'chess' },
+  { r: 3, c: 1, type: 'folio' },
+];
+
+export const BLACK_PIECE_COUNT = BLACK_PLACEMENTS.length;
+
+export function createInitialBoard(): Board {
+  const board: Board = Array.from({ length: 8 }, () => Array<Piece | null>(8).fill(null));
+  BACK_RANK.forEach((type, c) => {
+    board[0][c] = { type, moved: false, color: 'white' };
+    board[1][c] = { type: 'pawn', moved: false, color: 'white' };
+  });
+  for (const { r, c, type } of BLACK_PLACEMENTS) {
+    board[r][c] = { type, moved: false, color: 'black' };
+  }
+  return board;
+}
+
+export function doMove(board: Board, from: Square, to: Square): Board {
+  const b2 = cloneBoard(board);
+  const piece = b2[from.r][from.c]!;
+  b2[from.r][from.c] = null;
+
+  if (piece.type === 'king' && from.r === to.r && Math.abs(to.c - from.c) === 2) {
+    // Castling: hop the rook over to the other side of the king
+    const dir = to.c > from.c ? 1 : -1;
+    const rookC = dir > 0 ? 7 : 0;
+    const rook = b2[from.r][rookC]!;
+    b2[from.r][rookC] = null;
+    b2[from.r][to.c - dir] = { ...rook, moved: true };
+    b2[to.r][to.c] = { ...piece, moved: true };
+  } else if (piece.type === 'pawn' && to.r === 7) {
+    b2[to.r][to.c] = { type: 'queen', moved: true, color: 'white' };
+  } else {
+    b2[to.r][to.c] = { ...piece, moved: true };
+  }
+  return b2;
+}
+
+// True if every square strictly between from and to (along a line) is empty
+function pathClear(board: Board, from: Square, to: Square) {
+  const stepR = Math.sign(to.r - from.r);
+  const stepC = Math.sign(to.c - from.c);
+  for (let r = from.r + stepR, c = from.c + stepC; r !== to.r || c !== to.c; r += stepR, c += stepC) {
+    if (board[r][c]) return false;
+  }
+  return true;
+}
+
 /**
- * Determine if a move from (fr,fc) to (tr,tc) is legal.
- * Only allows captures of opposing ('black') pieces; pawns capture diagonally.
+ * Determine if a move is legal. Only White moves, and it may only capture
+ * Black pieces; pawns capture diagonally.
  */
-export function isLegalMove(
-  board: Board,
-  fr: number, fc: number,
-  tr: number, tc: number
-): boolean {
-  if (!onBoard(fr, fc) || !onBoard(tr, tc)) return false;
-  if (fr === tr && fc === tc) return false;
+export function isLegalMove(board: Board, from: Square, to: Square): boolean {
+  if (!onBoard(from) || !onBoard(to) || sameSquare(from, to)) return false;
 
-  const piece = board[fr][fc];
-  if (!piece) return false;
+  const piece = board[from.r][from.c];
+  if (!piece || piece.color !== 'white') return false;
 
-  const dest = board[tr][tc];
-  // Cannot capture own pieces or non-black pieces
+  const dest = board[to.r][to.c];
   if (dest && dest.color !== 'black') return false;
 
-  const dr = tr - fr, dc = tc - fc;
+  const dr = to.r - from.r, dc = to.c - from.c;
   const ady = Math.abs(dr), adx = Math.abs(dc);
+  const straight = dr === 0 || dc === 0;
+  const diagonal = ady === adx;
 
   switch (piece.type) {
     case 'pawn':
-      // forward move by 1
-      if (dr === 1 && dc === 0 && !dest) return true;
-      // two-step from starting rank
-      if (fr === 1 && dr === 2 && dc === 0 && !dest && !board[fr + 1][fc]) return true;
-      // diagonal capture
-      if (dr === 1 && adx === 1 && dest && dest.color === 'black') return true;
-      return false;
+      if (dr === 1 && dc === 0) return !dest;
+      if (from.r === 1 && dr === 2 && dc === 0) return !dest && !board[2][from.c];
+      return dr === 1 && adx === 1 && !!dest;
 
     case 'rook':
-      if (fr === tr || fc === tc) {
-        const stepR = fr === tr ? 0 : dr / ady;
-        const stepC = fc === tc ? 0 : dc / adx;
-        for (let r = fr + stepR, c = fc + stepC; r !== tr || c !== tc; r += stepR, c += stepC) {
-          if (board[r][c]) return false;
-        }
-        return true;
-      }
-      return false;
+      return straight && pathClear(board, from, to);
 
     case 'bishop':
-      if (ady === adx) {
-        const stepR = dr / ady, stepC = dc / adx;
-        for (let r = fr + stepR, c = fc + stepC; r !== tr && c !== tc; r += stepR, c += stepC) {
-          if (board[r][c]) return false;
-        }
-        return true;
-      }
-      return false;
-
-    case 'knight':
-      if ((ady === 2 && adx === 1) || (ady === 1 && adx === 2)) return true;
-      return false;
+      return diagonal && pathClear(board, from, to);
 
     case 'queen':
-      // rook-like
-      if (fr === tr || fc === tc) {
-        const stepR = fr === tr ? 0 : dr / ady;
-        const stepC = fc === tc ? 0 : dc / adx;
-        for (let r = fr + stepR, c = fc + stepC; r !== tr || c !== tc; r += stepR, c += stepC) {
-          if (board[r][c]) return false;
-        }
-        return true;
-      }
-      // bishop-like
-      if (ady === adx) {
-        const stepR = dr / ady, stepC = dc / adx;
-        for (let r = fr + stepR, c = fc + stepC; r !== tr && c !== tc; r += stepR, c += stepC) {
-          if (board[r][c]) return false;
-        }
-        return true;
-      }
-      return false;
+      return (straight || diagonal) && pathClear(board, from, to);
 
-    case 'king':
-      // one-step
-      if (ady <= 1 && adx <= 1 && (!dest || dest.color === 'black')) return true;
-      // castling
-      if (!piece.moved && fr === 0 && fc === 4 && dr === 0 && adx === 2) {
-        // kingside
-        if (tc === 6) {
-          const rook = board[0][7];
-          if (
-            rook?.type === 'rook' &&
-            !rook.moved &&
-            !board[0][5] && !board[0][6]
-          ) return true;
-        }
-        // queenside
-        if (tc === 2) {
-          const rook = board[0][0];
-          if (
-            rook?.type === 'rook' &&
-            !rook.moved &&
-            !board[0][1] && !board[0][2] && !board[0][3]
-          ) return true;
-        }
-      }
-      return false;
+    case 'knight':
+      return (ady === 2 && adx === 1) || (ady === 1 && adx === 2);
 
-    default:
-      return false;
-  }
-}
-
-export interface Placement {
-  row: number;
-  col: number;
-  piece: Piece;
-}
-
-export function addPiecesToBoard(
-  board: Board,
-  placements: Placement[]
-): Board {
-  const b2 = cloneBoard(board);
-  for (const { row, col, piece } of placements) {
-    if (row < 0 || row > 7 || col < 0 || col > 7) {
-      console.warn(`Skipping invalid placement at [${row},${col}]`);
-      continue;
+    case 'king': {
+      if (ady <= 1 && adx <= 1) return true;
+      // Castling
+      if (piece.moved || from.r !== 0 || from.c !== 4 || dr !== 0 || adx !== 2) return false;
+      const rookSq = { r: 0, c: to.c > from.c ? 7 : 0 };
+      const rook = board[rookSq.r][rookSq.c];
+      return rook?.type === 'rook' && !rook.moved && pathClear(board, from, rookSq);
     }
-    b2[row][col] = { ...piece };
   }
-  return b2;
+}
+
+export function legalMoves(board: Board, from: Square): Square[] {
+  const moves: Square[] = [];
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      if (isLegalMove(board, from, { r, c })) moves.push({ r, c });
+    }
+  }
+  return moves;
 }

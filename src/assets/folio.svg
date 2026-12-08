@@ -1,0 +1,54 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <path id="arc1" d="M512 221.867C567.986 221.867 622.776 238.066 669.761 268.509C716.746 298.952 753.92 342.339 776.799 393.437C799.678 444.534 807.284 501.16 798.7 556.484C790.116 611.808 765.709 663.466 728.422 705.229"/>
+    <path id="arc2" d="M691.26 740.13C652.713 770.419 607.119 790.447 558.735 798.344C510.352 806.241 460.756 801.749 414.579 785.287C368.402 768.826 327.148 740.932 294.671 704.21C262.193 667.488 239.55 623.135 228.855 575.292"/>
+    <path id="arc3" d="M222.148 524.757C219.056 454.49 241.595 385.491 285.571 330.598C329.548 275.706 391.968 238.658 461.218 226.347"/>
+
+    <!-- Light from the top left, like the other pieces -->
+    <linearGradient id="body" gradientUnits="userSpaceOnUse" x1="260" y1="200" x2="780" y2="820">
+      <stop offset="0" stop-color="#1c1c1c"/>
+      <stop offset="0.5" stop-color="#0b0b0b"/>
+      <stop offset="1" stop-color="#000000"/>
+    </linearGradient>
+    <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="260" y1="200" x2="780" y2="820">
+      <stop offset="0" stop-color="#585858"/>
+      <stop offset="0.5" stop-color="#262626"/>
+      <stop offset="1" stop-color="#0e0e0e"/>
+    </linearGradient>
+
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+
+    <!-- Fine leathery grain, clipped to the shape -->
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="noise"/>
+      <feColorMatrix in="noise" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.16 -0.05" result="speckle"/>
+      <feComposite in="speckle" in2="SourceAlpha" operator="in" result="grainOnShape"/>
+      <feMerge>
+        <feMergeNode in="SourceGraphic"/>
+        <feMergeNode in="grainOnShape"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g transform="translate(512 512) scale(1.3) translate(-512 -512)">
+  <!-- Soft drop shadow -->
+  <g stroke="#000" stroke-width="119.467" opacity="0.45" filter="url(#shadow)" transform="translate(0 16)">
+    <use href="#arc1"/><use href="#arc2"/><use href="#arc3"/>
+  </g>
+
+  <!-- Dark outline, light bevel rim, then the charcoal face -->
+  <g stroke="#080808" stroke-width="136">
+    <use href="#arc1"/><use href="#arc2"/><use href="#arc3"/>
+  </g>
+  <g stroke="url(#rim)" stroke-width="122">
+    <use href="#arc1"/><use href="#arc2"/><use href="#arc3"/>
+  </g>
+  <g filter="url(#grain)">
+    <g stroke="url(#body)" stroke-width="100">
+      <use href="#arc1"/><use href="#arc2"/><use href="#arc3"/>
+    </g>
+  </g>
+  </g>
+</svg>

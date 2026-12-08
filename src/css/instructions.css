@@ -1,67 +1,82 @@
-/* full-screen semi-transparent backdrop */
 .instructions-overlay {
   position: fixed;
-  inset: 0;                            /* shorthand for top:0; right:0; bottom:0; left:0 */
-  background: rgba(0, 0, 0, 0.75);
+  inset: 0;
+  z-index: 100;
   display: flex;
-  justify-content: center;
   align-items: center;
-  z-index: 999;
+  justify-content: center;
+  padding: var(--gutter);
+  background: rgba(0, 0, 0, 0.7);
+  animation: fadeIn 0.25s ease both;
 }
 
-/* white “modal” box */
 .instructions-modal {
   position: relative;
+  width: min(100%, 34rem);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 1.75rem 1.75rem 1.5rem;
+  border-radius: 0.6rem;
   background: #fff;
-  box-sizing: border-box;              /* include padding & border in width/height */
-  
-  width: 80vw;                         /* 80% of viewport width */
-  max-width: 40rem;                    /* cap at 640px for large screens */
-  max-height: 90vh;                    /* never overflow viewport height */
-  
-  padding: 2rem;
-  border-radius: 0.5rem;
-  overflow-y: auto;                    /* scroll only if content is too tall */
   box-shadow: 0 0 1rem rgba(0, 0, 0, 0.3);
+  font-size: 1.25rem;
+  line-height: 1.45;
+  animation: popIn 0.35s ease both;
 }
 
-/* floating “×” button */
+.instructions-modal h2 {
+  margin: 0 0 0.5rem;
+  font-size: 2rem;
+}
+
+.instructions-modal p {
+  margin: 0 0 0.5rem;
+}
+
+.instructions-modal ul {
+  margin: 0 0 1.25rem;
+  padding-left: 1.25rem;
+}
+
+.instructions-modal li + li {
+  margin-top: 0.3rem;
+}
+
 .instructions-close-btn {
   position: absolute;
   top: 0.5rem;
   right: 0.5rem;
-  font-size: 1.5rem;
-  background: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
   border: none;
-  cursor: pointer;
-  line-height: 1;                      /* prevent vertical misalignment */
-  padding: 0;                          /* remove default button padding */
+  border-radius: 50%;
+  background: none;
+  font-size: 1.8rem;
+  line-height: 1;
 }
 
-@media (max-width: 100vh) {
-  .instructions-modal {
-    width: 95vw;
-    max-width: 75rem;
-
-    height: 35rem;
+@media (hover: hover) {
+  .instructions-close-btn:hover {
+    background: rgba(0, 0, 0, 0.07);
   }
+}
 
-  .instructions-modal h2 {
-    font-size: 3rem;
-    margin-bottom: 1rem;
-  }
+.instructions-start-btn {
+  display: block;
+  width: 100%;
+  padding: 0.6rem 1rem;
+  border: 0.2rem outset var(--frame);
+  border-radius: 0.4rem;
+  background: var(--panel);
+  color: var(--light);
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
 
-  /* Bigger body text */
-  .instructions-modal p,
-  .instructions-modal ul li {
-    font-size: 2rem;   /* ~24px */
-    line-height: 2;
-  }
-
-  /* Larger close button */
-  .instructions-close-btn {
-    font-size: 3rem;   /* ~40px */
-    top: 1rem;
-    right: 1.5rem;
+@media (hover: hover) {
+  .instructions-start-btn:hover {
+    background: var(--frame);
   }
 }

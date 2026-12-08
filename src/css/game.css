@@ -1,0 +1,363 @@
+/*
+ * Layout: the board is sized from whichever runs out first, width or height,
+ * so it always fits on screen without scrolling.
+ *   --board   inner board size
+ *   --frame-w board frame thickness (border + padding) per side
+ */
+.game {
+  --bar-w: 1.25rem;
+  --gap: 0.75rem;
+  --frame-w: 0.85rem;
+  --tray: 2.6rem;
+  --card-w: clamp(19rem, 25vw, 24rem);
+
+  /* Portrait default: tray sits under the board */
+  --board: min(
+    100vw - 2 * var(--gutter) - var(--bar-w) - var(--gap) - 2 * var(--frame-w),
+    var(--vh) - var(--header-h) - 2 * var(--gutter) - var(--tray) - var(--gap) - 2 * var(--frame-w),
+    44rem
+  );
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: calc(var(--vh) - var(--header-h));
+  padding: 0 var(--gutter) var(--gutter);
+  opacity: 0;
+  animation: fadeIn 0.5s ease-in-out 0.2s forwards;
+}
+
+.play-area {
+  display: grid;
+  grid-template-columns: var(--bar-w) auto;
+  grid-template-areas:
+    'bar board'
+    '.   tray';
+  column-gap: var(--gap);
+  row-gap: var(--gap);
+}
+
+.board-frame {
+  grid-area: board;
+  border: 0.5rem outset var(--frame);
+  padding: 0.35rem;
+  border-radius: 0.4rem;
+  background-color: var(--panel);
+  box-shadow: 0 0 2.5rem rgba(0, 0, 0, 0.55);
+}
+
+/* Eval bar */
+.eval-bar {
+  grid-area: bar;
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.3rem;
+  background: #444;
+}
+
+.eval-fill {
+  position: absolute;
+  inset: auto 0 0 0;
+  background: white;
+  transition: height 1.2s ease;
+}
+
+.eval-label {
+  position: absolute;
+  bottom: 0.25rem;
+  width: 100%;
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-family: system-ui, sans-serif;
+  color: black;
+}
+
+/* Captured pieces + restart */
+.side-tray {
+  grid-area: tray;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: var(--tray);
+}
+
+.captured-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.captured-icon {
+  display: block;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: none;
+  border-radius: 0.3rem;
+  background: none;
+  transition: transform 0.15s ease;
+  animation: popIn 0.4s ease backwards;
+  position: relative;
+}
+
+/* Invisible padding so the tap target is about 44px */
+.captured-icon::after {
+  content: '';
+  position: absolute;
+  inset: -0.3rem;
+}
+
+.captured-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+@media (hover: hover) {
+  .captured-icon:hover {
+    transform: scale(1.2);
+  }
+}
+
+.captured-icon.active {
+  box-shadow: 0 0 0 0.15rem var(--panel);
+}
+
+.restart-btn {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  border: 0.15rem solid var(--frame);
+  background: var(--panel);
+  color: var(--light);
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+@media (hover: hover) {
+  .restart-btn:hover {
+    background: var(--frame);
+  }
+}
+
+/* ---- Card: bottom sheet on small screens ---- */
+.card-slot {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-top: 2rem;
+  background: rgba(0, 0, 0, 0.45);
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.2s ease, visibility 0.2s;
+}
+
+.card-slot.open {
+  visibility: visible;
+  opacity: 1;
+}
+
+.card-slot .card-panel {
+  width: min(100%, 30rem);
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.25rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
+  border-radius: 1rem 1rem 0 0;
+  background: var(--bg);
+  animation: slideUp 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both;
+}
+
+/* ---- Landscape: tray beside the board ---- */
+@media (orientation: landscape) {
+  .game {
+    --board: min(
+      var(--vh) - var(--header-h) - var(--gutter) - 2 * var(--frame-w),
+      100vw - 2 * var(--gutter) - var(--bar-w) - var(--tray) - 2 * var(--gap) - 2 * var(--frame-w),
+      44rem
+    );
+  }
+
+  .play-area {
+    grid-template-columns: var(--bar-w) auto var(--tray);
+    grid-template-areas: 'bar board tray';
+  }
+
+  .side-tray,
+  .captured-list {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+  }
+
+  .side-tray {
+    min-height: 0;
+    width: var(--tray);
+  }
+}
+
+/* Phones on their side: short board, so captures go in two columns */
+@media (orientation: landscape) and (max-height: 540px) {
+  .game {
+    --bar-w: 1rem;
+    --frame-w: 0.6rem;
+    --tray: 4.4rem;
+  }
+  .board-frame {
+    border-width: 0.35rem;
+    padding: 0.25rem;
+  }
+  .eval-label {
+    font-size: 0.6rem;
+  }
+  .captured-list {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: 0.35rem;
+  }
+  .captured-icon {
+    width: 1.9rem;
+    height: 1.9rem;
+  }
+  .card-slot {
+    align-items: center;
+    padding: var(--gutter);
+  }
+  .card-slot .card-panel {
+    width: min(100%, 44rem);
+    border-radius: 1rem;
+    animation-name: popIn;
+  }
+}
+
+/* ---- Wide screens: card sits beside the board ---- */
+@media (orientation: landscape) and (min-width: 960px) and (min-height: 541px) {
+  .game {
+    --board: min(
+      var(--vh) - var(--header-h) - var(--gutter) - 2 * var(--frame-w),
+      100vw - 2 * var(--gutter) - var(--bar-w) - var(--tray) - var(--card-w) - 4 * var(--gap) - 2 * var(--frame-w),
+      44rem
+    );
+  }
+
+  .captured-icon {
+    width: 2.6rem;
+    height: 2.6rem;
+  }
+
+  /* The slot grows open, sliding the board across */
+  .card-slot {
+    position: static;
+    z-index: auto;
+    display: block;
+    width: 0;
+    height: calc(var(--board) + 2 * var(--frame-w));
+    padding: 0;
+    margin-left: 0;
+    overflow: hidden;
+    background: none;
+    transition: width 0.4s ease, margin-left 0.4s ease, opacity 0.3s ease, visibility 0.4s;
+  }
+
+  .card-slot.open {
+    width: var(--card-w);
+    margin-left: calc(2 * var(--gap));
+  }
+
+  .card-slot .card-panel {
+    width: var(--card-w);
+    height: 100%;
+    max-height: none;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    display: flex;
+    flex-direction: column;
+    animation: none;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes popIn {
+  0% { opacity: 0; transform: scale(0.3); }
+  60% { opacity: 1; transform: scale(1.1); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+/* ---- Finish: a soft golden glow, a ring and a shimmer on the eval bar ---- */
+.win-glow {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, rgba(255, 191, 71, 0.4), rgba(255, 191, 71, 0.12) 38%, transparent 68%);
+  animation: winGlow 2.8s ease-out forwards;
+}
+
+.win-glow::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 18rem;
+  height: 18rem;
+  margin: -9rem 0 0 -9rem;
+  border-radius: 50%;
+  border: 0.15rem solid rgba(255, 191, 71, 0.55);
+  animation: winRing 2.4s ease-out forwards;
+}
+
+.game.won .eval-bar {
+  animation: barGlow 2.4s ease-out;
+}
+
+.restart-btn.nudge {
+  animation: nudge 1.4s ease-in-out 3;
+}
+
+@keyframes winGlow {
+  0% { opacity: 0; transform: scale(0.7); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.4); }
+}
+
+@keyframes winRing {
+  from { transform: scale(0.2); opacity: 0.9; }
+  to { transform: scale(2.8); opacity: 0; }
+}
+
+@keyframes barGlow {
+  0% { box-shadow: 0 0 0 0 rgba(255, 191, 71, 0); }
+  30% { box-shadow: 0 0 1.2rem 0.3rem rgba(255, 191, 71, 0.85); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 191, 71, 0); }
+}
+
+@keyframes nudge {
+  0%, 100% { scale: 1; }
+  50% { scale: 1.18; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .win-glow {
+    display: none;
+  }
+}

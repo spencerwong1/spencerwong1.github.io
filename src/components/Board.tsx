@@ -1,281 +1,299 @@
-import React, { useRef, useState, useMemo, useEffect } from 'react'
-import { isLegalMove, doMove, addPiecesToBoard, } from '../chessRules'
+import { useMemo, useRef, useState } from 'react'
+import type React from 'react'
+import { isLegalMove, legalMoves, sameSquare, squareName } from '../chessRules'
+import type { Board as ChessBoard, Piece, Square, WhitePieceType } from '../chessRules'
+import { CARDS } from '../cards'
 import '../css/board.css'
-import type { 
-  PieceType,
-  Piece,
-  Board as ChessBoard,
-  Placement
-} from '../chessRules'
 
-// png imports 
-import pawn   from '../assets/wp.png'
-import rook   from '../assets/wr.png'
+import pawn from '../assets/wp.png'
+import rook from '../assets/wr.png'
 import knight from '../assets/wn.png'
 import bishop from '../assets/wb.png'
-import queen  from '../assets/wq.png'
-import king   from '../assets/wk.png'
-import ezmail from '../assets/ezmail.png';
-import dropfinder from '../assets/dropfinder1.png';
-import github from '../assets/github.png';
-import linkedin from '../assets/linkedin.png';
-import profile from '../assets/black-king.png';
-import cryptoKraker from '../assets/Cryptokraker.png';
-import chess from '../assets/chess.png';
-import arrow from '../assets/arrow.png';
+import queen from '../assets/wq.png'
+import king from '../assets/wk.png'
 
-import { CapturedCard } from './CapturedCard';
+const WHITE_IMAGES: Record<WhitePieceType, string> = { pawn, rook, knight, bishop, queen, king }
 
-const initialBoard: ChessBoard = [
-  [
-  { type: 'rook',   moved: false, color: 'white' },
-  { type: 'knight', moved: false, color: 'white'},
-  { type: 'bishop', moved: false, color: 'white' },
-  { type: 'queen',  moved: false, color: 'white' },
-  { type: 'king',   moved: false, color: 'white' },
-  { type: 'bishop', moved: false, color: 'white' },
-  { type: 'knight', moved: false, color: 'white' },
-  { type: 'rook',   moved: false, color: 'white' }
-  ],
-  // rank 1: 8 pawns
-  Array<Piece | null>(8).fill({ type: 'pawn', moved: false, color: 'white' }),
+const imgOf = (p: Piece) => (p.color === 'white' ? WHITE_IMAGES[p.type] : CARDS[p.type].piece)
+const nameOf = (p: Piece) => (p.color === 'white' ? `white ${p.type}` : CARDS[p.type].title.replace(' Card', ''))
 
-  // ranks 2–7: empty
-  ...Array.from({ length: 6 }, () => Array<Piece | null>(8).fill(null)),
-]
+// Pointer travel (px) before a press turns into a drag rather than a tap
+const DRAG_THRESHOLD = 5
 
-const customPlacements: Placement[] = [
-  { row: 6, col: 3, piece: { type: 'dropfinder', moved: false, color: 'black' } },
-  { row: 5, col: 5, piece: { type: 'ezmail', moved: false, color: 'black' } },
-  { row: 7, col: 6, piece: { type: 'github', moved: false, color: 'black' } },
-  { row: 6, col: 1, piece: { type: 'linkedin', moved: false, color: 'black' } },
-  { row: 4, col: 2, piece: { type: 'profile', moved: false, color: 'black' } },
-  { row: 4, col: 7, piece: { type: 'cryptoKraker', moved: false, color: 'black' } },
-  { row: 2, col: 4, piece: { type: 'chess', moved: false, color: 'black' } },
-];
+// Magnetic drops: a piece snaps to the nearest legal square within this many
+// squares of where it is being held, so it needn't sit exactly on top of it
+const MAGNET = 0.95
 
-export default function Board() {
-  const [board, setBoard] = useState<ChessBoard>(
-    () => addPiecesToBoard(initialBoard, customPlacements)
-  );
-  const [hoverSquare, setHoverSquare] = useState<{ r: number, c: number }|null>(null)
+// The touch drag ghost is drawn this many squares above the fingertip, so
+// that is the point the player is actually lining up with a square
+const TOUCH_LIFT = 0.37
+
+// First-move hint: d2 pawn takes the piece on e3
+const HINT = { from: { r: 1, c: 3 }, to: { r: 2, c: 4 } }
+
+type Props = {
+  board: ChessBoard
+  lastMove: { from: Square; to: Square } | null
+  showHint: boolean
+  onMove(from: Square, to: Square): void
+}
+
+type DragState = {
+  from: Square
+  pointerId: number
+  startX: number
+  startY: number
+  active: boolean
+  wasSelected: boolean
+  touch: boolean
+}
+
+export default function Board({ board, lastMove, showHint, onMove }: Props) {
   const boardRef = useRef<HTMLDivElement>(null)
-  const ghostRef = useRef<HTMLImageElement|null>(null)
-  const dragStartRef = useRef<{ fromR: number, fromC: number }|null>(null)
-  const [progress, setProgress] = useState(0);
-  const [blackPieces, setBlackPieces] = useState(7);
-  const [capturedPiece, setCapturedPiece] = useState<Piece | null>(null);
-  const [dragging, setDragging] = useState<{ r: number, c: number } | null>(null);
-  const [hasMoved, setHasMoved] = useState(false);
+  const ghostRef = useRef<HTMLImageElement | null>(null)
+  const drag = useRef<DragState | null>(null)
+  const ghostPos = useRef({ x: 0, y: 0 })
 
-  const [initial, setInitial] = useState(true);
-  const [capturedStack, setCapturedStack] = useState<Piece['type'][]>([]);
+  const [selected, setSelected] = useState<Square | null>(null)
+  const [dragging, setDragging] = useState<Square | null>(null)
+  const [hover, setHover] = useState<Square | null>(null)
+  const [touchDrag, setTouchDrag] = useState(false)
+  const [focus, setFocus] = useState<Square>({ r: 1, c: 4 })
 
-  useEffect(() => {
-    console.log("🗄️ capturedStack is now:", capturedStack);
-  }, [capturedStack]);
+  // Random pop-in delay (0–2s) per square for the intro animation
+  const [delays] = useState(() =>
+    Array.from({ length: 8 }, () => Array.from({ length: 8 }, () => Math.random() * 2))
+  )
 
-  useEffect(() => {
-    // after 2s of max delay + 0.5s anim, remove the class
-    const totalMs = (2 + 0.5) * 1000;
-    const id = setTimeout(() => setInitial(false), totalMs);
-    return () => clearTimeout(id);
-  }, []);
+  const targets = useMemo(() => (selected ? legalMoves(board, selected) : []), [board, selected])
+  const isTarget = (sq: Square) => targets.some(t => sameSquare(t, sq))
 
-  useEffect(() => {
-    const t = setTimeout(() => setProgress(50), 100);
-    return () => clearTimeout(t);
-  }, []);
-
-  
-  // Precompute random delays (0–2s) for each square once
-  const delays = useMemo(
-  () =>
-    Array.from({ length: 8 }, () =>
-      Array.from({ length: 8 }, () => Math.random() * 2)  // 0–2 seconds
-    ),
-  []
-);
-
-  const imgOf = (p: Piece) =>
-    ({ pawn, rook, knight, bishop, queen, king, ezmail, dropfinder, github, linkedin, profile, cryptoKraker, chess}[p.type]!)
-
-  function handleCapture(target: Piece) {
-    if (target.color == 'black') {
-      setProgress(p => p + 50/7);
-      setBlackPieces(n => n - 1);
-      setCapturedPiece(target);
-      
-      setCapturedStack(prev => [...prev, target.type]);
-
-    }
+  function squareAt(clientX: number, clientY: number): Square | null {
+    const rect = boardRef.current!.getBoundingClientRect()
+    const c = Math.floor(((clientX - rect.left) / rect.width) * 8)
+    const r = 7 - Math.floor(((clientY - rect.top) / rect.height) * 8)
+    return r >= 0 && r < 8 && c >= 0 && c < 8 ? { r, c } : null
   }
 
-  function onPointerDown(
-    e: React.PointerEvent<HTMLImageElement>,
-    r: number,
-    c: number
-  ) {
-    e.preventDefault()
-    dragStartRef.current = { fromR: r, fromC: c }
+  // Where a dragged piece would land: the nearest legal square in magnet
+  // range, otherwise whatever square is under it (an illegal drop)
+  function dropTarget(clientX: number, clientY: number, from: Square, touch: boolean): Square | null {
+    const rect = boardRef.current!.getBoundingClientRect()
+    const col = ((clientX - rect.left) / rect.width) * 8
+    const row = 8 - ((clientY - rect.top) / rect.height) * 8 + (touch ? TOUCH_LIFT : 0)
 
-    // spawn ghost image
-    const img = e.currentTarget
-    const ghost = img.cloneNode(true) as HTMLImageElement
-    ghost.style.position    = 'absolute'
-    ghost.style.pointerEvents = 'none'
-    ghost.style.width       = `${img.clientWidth}px`
-    ghost.style.height      = `${img.clientHeight}px`
-    document.body.appendChild(ghost)
-    ghost.style.left        = `${e.pageX - img.clientWidth/2}px`
-    ghost.style.top         = `${e.pageY - img.clientHeight/2}px`
-    ghostRef.current        = ghost
-
-    document.addEventListener('pointermove', onPointerMove)
-    document.addEventListener('pointerup',   onPointerUp)
-
-    dragStartRef.current = { fromR: r, fromC: c };
-    setDragging({ r, c }); // set dragging state
-
-
-    img.setPointerCapture(e.pointerId)
-  }
-
-  function onPointerMove(e: PointerEvent) {
-    const ghost = ghostRef.current
-    const br    = boardRef.current
-    if (!ghost || !br) return
-
-    // move ghost
-    ghost.style.left = `${e.pageX - ghost.clientWidth/2}px`
-    ghost.style.top  = `${e.pageY - ghost.clientHeight/2}px`
-
-    // compute which square we're over
-    const rect = br.getBoundingClientRect()
-    const size = rect.width / 8
-    const cx = e.clientX - rect.left
-    const cy = rect.bottom - e.clientY
-    let c = Math.floor(cx / size)
-    let r = Math.floor(cy / size)
-    // only keep it if on-board
-    if (r >= 0 && r < 8 && c >= 0 && c < 8) {
-      setHoverSquare({ r, c })
-    } else {
-      setHoverSquare(null)
-    }
-  }
-
-  function onPointerUp(e: PointerEvent) {
-    document.removeEventListener('pointermove', onPointerMove)
-    document.removeEventListener('pointerup',   onPointerUp)
-
-    const start = dragStartRef.current
-    const ghost = ghostRef.current
-    const br    = boardRef.current
-    if (start && ghost && br) {
-      const rect = br.getBoundingClientRect()
-      const sq   = rect.width / 8
-      const tc   = Math.floor((e.clientX - rect.left)  / sq)
-      const tr   = Math.floor((rect.bottom - e.clientY) / sq)
-      const { fromR: fr, fromC: fc } = start
-
-      const target = board[tr][tc]
-      if (isLegalMove(board, fr, fc, tr, tc)) {
-        setHasMoved(true);
-
-        if (target && ['ezmail','dropfinder','github','linkedin','profile','cryptoKraker', 'chess'].includes(target.type)) {
-          handleCapture(target)
-        }
-        setBoard(b => doMove(b, fr, fc, tr, tc))
+    let best: Square | null = null
+    let bestDist = MAGNET
+    for (const t of legalMoves(board, from)) {
+      const dist = Math.hypot(t.c + 0.5 - col, t.r + 0.5 - row)
+      if (dist < bestDist) {
+        best = t
+        bestDist = dist
       }
+    }
+    if (best) return best
 
-      document.body.removeChild(ghost)
+    const c = Math.floor(col)
+    const r = Math.floor(row)
+    return r >= 0 && r < 8 && c >= 0 && c < 8 ? { r, c } : null
+  }
+
+  function placeGhost() {
+    const ghost = ghostRef.current
+    if (ghost) ghost.style.transform = `translate(${ghostPos.current.x}px, ${ghostPos.current.y}px)`
+  }
+
+  function tryMove(from: Square, to: Square) {
+    if (!isLegalMove(board, from, to)) return false
+    onMove(from, to)
+    setSelected(null)
+    return true
+  }
+
+  // Shared by taps and keyboard: select a piece, or move the selected one here
+  function activate(sq: Square) {
+    if (selected && tryMove(selected, sq)) return
+    const piece = board[sq.r][sq.c]
+    setSelected(piece?.color === 'white' && !sameSquare(selected, sq) ? sq : null)
+  }
+
+  function endDrag() {
+    drag.current = null
+    setDragging(null)
+    setHover(null)
+  }
+
+  function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    if (!e.isPrimary || e.button !== 0 || drag.current) return
+    const sq = squareAt(e.clientX, e.clientY)
+    if (!sq) return
+    setFocus(sq)
+
+    const piece = board[sq.r][sq.c]
+    if (piece?.color !== 'white') {
+      activate(sq)
+      return
     }
 
-    // cleanup fade state & refs
-
-    dragStartRef.current = null;
-    ghostRef.current = null;
-    setDragging(null); // reset dragging
-
-
-    dragStartRef.current = null
-    ghostRef.current     = null
-
-    ;(e.target as HTMLElement).releasePointerCapture(e.pointerId)
+    // Pick the piece up; it only starts following the pointer once it moves
+    e.preventDefault()
+    boardRef.current!.setPointerCapture(e.pointerId)
+    drag.current = {
+      from: sq,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      active: false,
+      wasSelected: sameSquare(selected, sq),
+      touch: e.pointerType === 'touch',
+    }
+    setSelected(sq)
   }
+
+  function onPointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    const d = drag.current
+    if (!d || e.pointerId !== d.pointerId) return
+
+    if (!d.active) {
+      if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) < DRAG_THRESHOLD) return
+      d.active = true
+      setDragging(d.from)
+      setTouchDrag(e.pointerType === 'touch')
+    }
+
+    const rect = boardRef.current!.getBoundingClientRect()
+    ghostPos.current = { x: e.clientX - rect.left, y: e.clientY - rect.top }
+    placeGhost()
+
+    const sq = dropTarget(e.clientX, e.clientY, d.from, d.touch)
+    setHover(prev => (sameSquare(prev, sq) || (!prev && !sq) ? prev : sq))
+  }
+
+  function onPointerUp(e: React.PointerEvent<HTMLDivElement>) {
+    const d = drag.current
+    if (!d || e.pointerId !== d.pointerId) return
+    endDrag()
+
+    if (d.active) {
+      const sq = dropTarget(e.clientX, e.clientY, d.from, d.touch)
+      // An illegal drop puts the piece back down
+      if (!sq || !tryMove(d.from, sq)) setSelected(null)
+    } else if (d.wasSelected) {
+      // Tapping the selected piece again puts it back down
+      setSelected(null)
+    }
+  }
+
+  function focusSquare(sq: Square) {
+    setFocus(sq)
+    boardRef.current?.querySelector<HTMLElement>(`[data-square="${squareName(sq)}"]`)?.focus()
+  }
+
+  function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
+    const step: Record<string, [number, number]> = {
+      ArrowUp: [1, 0], ArrowDown: [-1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1],
+    }
+    if (step[e.key]) {
+      e.preventDefault()
+      const [dr, dc] = step[e.key]
+      focusSquare({ r: Math.min(7, Math.max(0, focus.r + dr)), c: Math.min(7, Math.max(0, focus.c + dc)) })
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      activate(focus)
+    } else if (e.key === 'Escape') {
+      setSelected(null)
+    }
+  }
+
+  const draggedPiece = dragging && board[dragging.r][dragging.c]
 
   return (
     <div
-      className={
-        `board-wrapper${initial ? ' initial' : ''}` +
-        (capturedPiece?.color === 'black' ? ' shifted' : '')
-      }
+      ref={boardRef}
+      className={`board${dragging ? ' is-dragging' : ''}`}
+      role="grid"
+      aria-label="Chessboard. Use arrow keys to move, Enter to pick up and place a piece."
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={endDrag}
+      onLostPointerCapture={() => drag.current && endDrag()}
+      onKeyDown={onKeyDown}
+      onContextMenu={e => e.preventDefault()}
     >
-      {/* Progress bar container */}
-      <div className='board-progress-container'>
-        <div className="progress-bar">
-          <div
-            className="progress-fill"
-            style={{ height: `${progress}%` }}
-          />
-          <div className="progress-label">
-            {blackPieces !== 0 ? `M${blackPieces}` : '1-0'}
-          </div>
+      {[7, 6, 5, 4, 3, 2, 1, 0].map(r => (
+        <div key={r} role="row" className="board-row">
+          {[0, 1, 2, 3, 4, 5, 6, 7].map(c => {
+            const sq = { r, c }
+            const piece = board[r][c]
+            const target = isTarget(sq)
+            const classes = [
+              'square',
+              sameSquare(selected, sq) && 'selected',
+              lastMove && (sameSquare(lastMove.from, sq) || sameSquare(lastMove.to, sq)) && 'last-move',
+              sameSquare(hover, sq) && 'hovered',
+              target && (piece ? 'capture-target' : 'move-target'),
+            ].filter(Boolean).join(' ')
+
+            return (
+              <div
+                key={c}
+                role="gridcell"
+                data-square={squareName(sq)}
+                className={classes}
+                tabIndex={sameSquare(focus, sq) ? 0 : -1}
+                aria-selected={sameSquare(selected, sq)}
+                aria-label={`${squareName(sq)}${piece ? `, ${nameOf(piece)}` : ''}${target ? ', legal move' : ''}`}
+              >
+                {piece && (
+                  <img
+                    src={imgOf(piece)}
+                    alt=""
+                    draggable={false}
+                    data-piece={piece.type}
+                    className={`piece piece--${piece.color}${sameSquare(dragging, sq) ? ' lifted' : ''}`}
+                    style={{ '--delay': `${delays[r][c]}s` } as React.CSSProperties}
+                  />
+                )}
+              </div>
+            )
+          })}
         </div>
+      ))}
 
-        <div className="border">
-          <div ref={boardRef} className="board">
-            {board
-              .slice().reverse()
-              .map((row, revR) =>
-                row.map((piece, c) => {
-                  const r = 7 - revR
-                  const isHovered = hoverSquare?.r === r && hoverSquare?.c === c
-                  return (
-                    <div key={`${r}-${c}`} className={`square${isHovered ? ' hovered' : ''}`}>
-                      {piece && (
-                        <img
-                          draggable={false}
-                          src={imgOf(piece)}
-                          onPointerDown={e => onPointerDown(e, r, c)}
-                          className={`piece${dragging?.r === r && dragging?.c === c ? ' faded' : ''}`}
-                          style={{
-                            /* just set the per-square delay */
-                            '--delay': `${delays[r][c]}s`
-                          } as React.CSSProperties}
-                        />
-                      )}
-                    </div>
-                  )
-                })
-              )
-            }
-            {!hasMoved && <img 
-              className="arrow"
-              src={arrow}
-              style={{
-                /* just set the per-square delay */
-                '--delay': "2.5s"
-              } as React.CSSProperties}
-              alt="First move hint" />}
-          </div>
-        </div>
+      {showHint && <HintArrow from={HINT.from} to={HINT.to} />}
 
-           <div className="captured-icons-container">
-     {capturedStack.map((type, i) => (
-      <img
-         key={i}
-         src={imgOf({ type, moved: false, color: 'black' })}
-         alt={type}
-        className="captured-icon"
-        onClick={() => setCapturedPiece({ type, moved: false, color: 'black' })}
-       />
-     ))}
-   </div>
-
-      </div>  
-      {capturedPiece && <CapturedCard piece={capturedPiece} />}
+      {draggedPiece && (
+        <img
+          ref={el => {
+            ghostRef.current = el
+            placeGhost()
+          }}
+          src={imgOf(draggedPiece)}
+          alt=""
+          className={`drag-ghost${touchDrag ? ' drag-ghost--touch' : ''}`}
+        />
+      )}
     </div>
+  )
+}
+
+// Arrow drawn in board units (one square = 1) so it scales with the board
+function HintArrow({ from, to }: { from: Square; to: Square }) {
+  const x1 = from.c + 0.5, y1 = 7.5 - from.r
+  const x2 = to.c + 0.5, y2 = 7.5 - to.r
+  const len = Math.hypot(x2 - x1, y2 - y1)
+  const angle = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI
+  const head = 0.42
+
+  return (
+    <svg className="hint-arrow" viewBox="0 0 8 8" aria-hidden="true">
+      <g transform={`translate(${x1} ${y1}) rotate(${angle})`}>
+        <g className="hint-arrow__body">
+          <rect x={0.15} y={-0.11} width={len - head - 0.15} height={0.22} />
+          <polygon points={`${len - head},-0.3 ${len},0 ${len - head},0.3`} />
+        </g>
+      </g>
+    </svg>
   )
 }

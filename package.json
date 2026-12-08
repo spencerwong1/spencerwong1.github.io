@@ -5,16 +5,14 @@
   "type": "module",
   "homepage": "https://spencerwong1.github.io",
   "scripts": {
-    
-    "predeploy": "npm run build && echo > dist/.nojekyll",
-    "deploy": "gh-pages -d dist",
-    "dev": "vite --force",
-    "build": "vite build",
+    "predeploy": "npm run build",
+    "deploy": "gh-pages -d dist --dotfiles",
+    "dev": "vite",
+    "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview"
   },
   "dependencies": {
-    "chess.js": "^1.3.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },

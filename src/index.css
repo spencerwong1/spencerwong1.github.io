@@ -1,0 +1,161 @@
+:root {
+  --bg: rgb(217, 228, 232);
+  --ink: #111;
+  --panel: #2f2f2f;
+  --panel-2: rgb(90, 90, 90);
+  --frame: #585858;
+  --light: rgb(217, 228, 232);
+  --accent: #ffbf47;
+
+  --vh: 100vh;
+  --gutter: 1rem;
+  --header-h: 4.25rem;
+
+  font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  font-weight: 500;
+  color: var(--ink);
+  background-color: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+
+@supports (height: 100dvh) {
+  :root {
+    --vh: 100dvh;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background-color: var(--bg);
+}
+
+body {
+  overflow-x: hidden;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--accent);
+}
+
+img {
+  -webkit-user-drag: none;
+}
+
+.site-header {
+  position: relative;
+  height: var(--header-h);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3.5rem;
+}
+
+.site-title {
+  margin: 0;
+  font-size: clamp(1.1rem, 5.2vw, 2.6rem);
+  font-weight: 700;
+  letter-spacing: min(0.08em, 0.4vw);
+  white-space: nowrap;
+}
+
+.help-btn,
+.sound-btn {
+  position: absolute;
+  right: var(--gutter);
+  top: 50%;
+  translate: 0 -50%;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  border: 0.15rem solid var(--frame);
+  background: var(--panel);
+  color: var(--light);
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.sound-btn {
+  left: var(--gutter);
+  right: auto;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.sound-btn svg {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+@media (hover: hover) {
+  .help-btn:hover,
+  .sound-btn:hover {
+    background: var(--frame);
+  }
+}
+
+/* Short landscape screens (phones on their side) */
+@media (orientation: landscape) and (max-height: 540px) {
+  :root {
+    --header-h: 2.75rem;
+    --gutter: 0.75rem;
+  }
+  .site-title {
+    font-size: 1.5rem;
+  }
+  .help-btn,
+  .sound-btn {
+    width: 1.9rem;
+    height: 1.9rem;
+    font-size: 1rem;
+  }
+  .sound-btn svg {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Grow small buttons' tap area to ~44px without changing their look */
+.help-btn::before,
+.sound-btn::before,
+.restart-btn::before,
+.card-close::before,
+.card-next::before {
+  content: '';
+  position: absolute;
+  inset: -0.4rem;
+}
+
+.restart-btn,
+.card-next {
+  position: relative;
+}

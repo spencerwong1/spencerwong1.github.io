@@ -1,0 +1,227 @@
+.card-verdict {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  margin-bottom: 0.75rem;
+  padding: 0.25rem 2.5rem;
+  border-bottom: 0.11rem solid black;
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.card-verdict img {
+  height: 1.5em;
+  width: 1.5em;
+}
+
+.card-close {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  translate: 0 -50%;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  font-size: 1.8rem;
+  line-height: 1;
+}
+
+@media (hover: hover) {
+  .card-close:hover {
+    background: rgba(0, 0, 0, 0.1);
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  /* Only as tall as its content; still shrinks and scrolls if the panel is shorter */
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.5rem;
+  border: 0.4rem outset var(--frame);
+  border-radius: 0.3rem;
+  background-color: var(--panel);
+  color: var(--light);
+}
+
+.card-title {
+  margin: 0;
+  padding: 0.35rem;
+  border: 0.25rem outset;
+  border-color: rgb(200, 200, 200) var(--panel) var(--panel) rgb(200, 200, 200);
+  border-radius: 0.2rem;
+  font-size: 1.5rem;
+  text-align: center;
+}
+
+.card-media {
+  align-self: center;
+  width: min(100%, 15rem, 30vh);
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  padding: 0.75rem;
+  border: 0.3rem inset var(--frame);
+  background: var(--panel-2) url('../assets/background.webp') center / cover;
+}
+
+.card-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.card-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card-links a {
+  display: block;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.2rem;
+  border: 0.2rem outset var(--frame);
+  border-radius: 0.4rem;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+@media (hover: hover) {
+  .card-links a:hover {
+    opacity: 0.7;
+    transform: translateY(-2px);
+  }
+}
+
+.card-links img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.card-facts {
+  margin: 0;
+  padding: 0.4rem 0.75rem;
+  background: var(--panel-2);
+}
+
+.card-facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0.3rem 0;
+  padding: 0.35rem 0.5rem;
+  box-shadow: 0.1rem 0.1rem black;
+  font-size: 1.1rem;
+}
+
+.card-facts dt,
+.card-facts dd {
+  margin: 0;
+}
+
+.card-facts dd {
+  text-align: right;
+  font-weight: 700;
+}
+
+.card-story {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 9rem;
+  padding: 0.6rem 0.75rem 0.3rem;
+  background: var(--panel-2);
+}
+
+.card-story-label {
+  margin: 0;
+  font-size: 0.95rem;
+  opacity: 0.85;
+}
+
+.card-story-text {
+  margin: 0.35rem 0 0.75rem;
+  font-size: 1.35rem;
+  line-height: 1.3;
+}
+
+.card-story-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 0.2rem;
+  border-top: 0.1rem solid black;
+}
+
+.card-story-count {
+  font-size: 0.9rem;
+  opacity: 0.75;
+}
+
+.card-next {
+  min-width: 3rem;
+  min-height: 2rem;
+  padding: 0 0.75rem;
+  border: none;
+  border-radius: 0.2rem;
+  background: none;
+  font-size: 1rem;
+  animation: bob 1.4s ease-in-out infinite;
+}
+
+@media (hover: hover) {
+  .card-next:hover {
+    background-color: grey;
+  }
+}
+
+@keyframes bob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 0.15rem; }
+}
+
+/* Phones on their side: picture on the left, words on the right */
+@media (orientation: landscape) and (max-height: 540px) {
+  .card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto auto 1fr;
+    column-gap: 0.75rem;
+  }
+  .card-title {
+    grid-column: 1 / -1;
+    font-size: 1.25rem;
+  }
+  .card-media {
+    grid-row: 2 / 4;
+    width: min(11rem, 40vh);
+  }
+  .card-links {
+    justify-content: flex-start;
+  }
+  .card-story {
+    min-height: 0;
+  }
+  .card-verdict {
+    min-height: 2.5rem;
+    margin-bottom: 0.4rem;
+    font-size: 1.3rem;
+  }
+}

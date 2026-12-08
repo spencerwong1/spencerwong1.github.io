@@ -1,30 +1,34 @@
-// src/components/Instructions.tsx
-import React from 'react'
-import '../css/Instructions.css'
+import { useRef } from 'react'
+import { useBackdropClose, useOverlay } from '../useOverlay'
+import '../css/instructions.css'
 
-interface InstructionsProps {
+type Props = {
   onClose(): void
 }
 
-export default function Instructions({ onClose }: InstructionsProps) {
+export default function Instructions({ onClose }: Props) {
+  const startRef = useRef<HTMLButtonElement>(null)
+  const overlayRef = useRef<HTMLDivElement>(null)
+  useOverlay(onClose, { focus: startRef, modal: overlayRef })
+
   return (
-    <div className="instructions-overlay">
-      <div className="instructions-modal">
-        <button
-          className="instructions-close-btn"
-          onClick={onClose}
-          aria-label="Close instructions"
-        >
+    <div ref={overlayRef} className="instructions-overlay" {...useBackdropClose(onClose)}>
+      <div className="instructions-modal" role="dialog" aria-modal="true" aria-labelledby="instructions-title">
+        <button className="instructions-close-btn" onClick={onClose} aria-label="Close instructions">
           ×
         </button>
 
-        <h2>How to Play</h2>
-        <p>You’re playing as <strong>White</strong>—defeat me by capturing all my pieces!</p>
+        <h2 id="instructions-title">How to Play</h2>
+        <p>You’re playing as <strong>White</strong>. Defeat me by capturing all my pieces!</p>
         <ul>
-            <li>Drag and drop your pieces to make legal chess moves.</li>
-            <li>Capture the black pieces to find out my projects and more about me</li>
-            <li>Each capture fills your progress bar a bit more.</li>
+          <li>Drag a piece to move it, or tap it and then tap a highlighted square.</li>
+          <li>Each black piece is one of my projects. Capture it to reveal its card.</li>
+          <li>Every capture fills your eval bar a little more.</li>
         </ul>
+
+        <button ref={startRef} className="instructions-start-btn" onClick={onClose}>
+          Let’s play
+        </button>
       </div>
     </div>
   )
