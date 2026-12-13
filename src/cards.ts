@@ -107,11 +107,12 @@ export const CARDS: Record<BlackPieceType, CardData> = {
     verdict: VERDICTS.brilliant,
     links: [TECH.python, visit('https://liftature.streamlit.app/', 'Visit Liftature')],
     story: [
-      'Every gym influencer seems to say something different...',
-      'and being a perfectionist, it drove me crazy 😵‍💫',
-      'I needed to know the facts if I was going to lift as optimally as possible...',
-      'Even asking AI wasn’t safe, it would confidently make things up...',
-      'So I built Liftature, where every answer is backed by real research papers. Nothing beats cold, hard research 💪',
+      'I’d consider myself a pretty big perfectionist, to the point where I try to optimise EVERYTHING...',
+      'But on GymTok, one creator says protein timing is everything, the next says it doesn’t matter... and nobody links a source 😵‍💫',
+      'So tada! Liftature (Lift + Literature) was born 📚',
+      'Ask any lifting question and it answers from published research, not opinion or AI hallucination, with every claim linked to the actual paper...',
+      'It even tailors the findings to your weight, age and goals, and flags when a study might not fit someone like you 💪',
+      'It’s in VERY early development, so any feedback is truly appreciated! (I’ve added Jeff Nippard’s papers 😉)',
     ],
   },
   dropfinder: {
