@@ -82,7 +82,7 @@ export const CARDS: Record<BlackPieceType, CardData> = {
       ['Name', 'Spencer Wong'],
       ['University', 'UNSW'],
       ['Degree', 'Computer Science & Commerce'],
-      ['Favourite Opening', 'Ruy Lopez'],
+      ['Favourite Opening', 'Danish Gambit'],
     ],
   },
   folio: {
@@ -92,10 +92,12 @@ export const CARDS: Record<BlackPieceType, CardData> = {
     verdict: VERDICTS.brilliant,
     links: [TECH.html, TECH.css, TECH.js, visit('https://spencerwong1.github.io/folio/', 'Visit Folio')],
     story: [
-      'My investments are spread across a few different apps, and none of them could show my whole net worth in one place...',
-      'Half my portfolio is on the ASX, and most trackers couldn’t even find my Betashares ETFs 😤',
-      'So I designed Folio from the ground up in Figma: every asset, every currency, one number...',
-      'A calm iOS app for Australian investors, no trading terminal noise. The landing page is live, so come join the waitlist! 📈',
+      'Do you ever wonder how much you’re actually worth? 🤔',
+      'I love watching my investments grow...',
+      'but with everything diversified across stocks, ETFs, crypto and cash, all in different currencies, there was no single place to see one number 😤',
+      'So I took it into my own hands and designed Folio from the ground up...',
+      'It automatically converts every asset into your currency of choice, so you see your whole net worth as one number...',
+      'The landing page is live, so come join the waitlist! 📈',
     ],
   },
   liftature: {
@@ -105,10 +107,11 @@ export const CARDS: Record<BlackPieceType, CardData> = {
     verdict: VERDICTS.brilliant,
     links: [TECH.python, visit('https://liftature.streamlit.app/', 'Visit Liftature')],
     story: [
-      'Gym advice online is loud, contradictory and rarely backed by evidence...',
-      'So I built Liftature: lifting, according to the literature 📚',
-      'Ask about training, diet or recovery and get a short answer drawn from open-access research...',
-      'with a link to every paper, so you can check it yourself 💪',
+      'Every gym influencer seems to say something different...',
+      'and being a perfectionist, it drove me crazy 😵‍💫',
+      'I needed to know the facts if I was going to lift as optimally as possible...',
+      'Even asking AI wasn’t safe, it would confidently make things up...',
+      'So I built Liftature, where every answer is backed by real research papers. Nothing beats cold, hard research 💪',
     ],
   },
   dropfinder: {
