@@ -9,7 +9,8 @@ export type BlackPieceType =
   | 'profile'
   | 'cryptoKraker'
   | 'chess'
-  | 'folio';
+  | 'folio'
+  | 'liftature';
 
 export type PieceType = WhitePieceType | BlackPieceType;
 
@@ -47,6 +48,7 @@ const BLACK_PLACEMENTS: { r: number; c: number; type: BlackPieceType }[] = [
   { r: 4, c: 7, type: 'cryptoKraker' },
   { r: 2, c: 4, type: 'chess' },
   { r: 3, c: 1, type: 'folio' },
+  { r: 3, c: 6, type: 'liftature' },
 ];
 
 export const BLACK_PIECE_COUNT = BLACK_PLACEMENTS.length;

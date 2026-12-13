@@ -24,6 +24,7 @@ import dropfinderCard from './assets/dropfinder2.webp'
 import ezmail from './assets/ezmail.webp'
 import folio from './assets/folio.svg'
 import github from './assets/github.webp'
+import liftature from './assets/liftature.svg'
 import linkedin from './assets/linkedin.webp'
 import profile from './assets/black-king.png'
 import resumeIcon from './assets/resume.svg'
@@ -95,6 +96,19 @@ export const CARDS: Record<BlackPieceType, CardData> = {
       'Half my portfolio is on the ASX, and most trackers couldn’t even find my Betashares ETFs 😤',
       'So I designed Folio from the ground up in Figma: every asset, every currency, one number...',
       'A calm iOS app for Australian investors, no trading terminal noise. The landing page is live, so come join the waitlist! 📈',
+    ],
+  },
+  liftature: {
+    title: 'Liftature Card',
+    piece: liftature,
+    image: liftature,
+    verdict: VERDICTS.brilliant,
+    links: [TECH.python, visit('https://liftature.streamlit.app/', 'Visit Liftature')],
+    story: [
+      'Gym advice online is loud, contradictory and rarely backed by evidence...',
+      'So I built Liftature: lifting, according to the literature 📚',
+      'Ask about training, diet or recovery and get a short answer drawn from open-access research...',
+      'with a link to every paper, so you can check it yourself 💪',
     ],
   },
   dropfinder: {
