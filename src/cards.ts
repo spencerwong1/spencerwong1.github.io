@@ -139,7 +139,9 @@ export const CARDS: Record<BlackPieceType, CardData> = {
       'Being a first-gen Australian, English is not my parents’ first language...',
       'I was pestered to write emails or make phone calls for a myriad of tasks...',
       'So I decided to use my coding skills to simplify emails for them...',
-      'Using the OpenAI API, Ezmail was born! Made this for you Mum ❤️',
+      'Using the OpenAI API, Ezmail was born!...',
+      'It even has a built-in editor: highlight any part of the email and it only rewrites that bit ✏️',
+      'Made this for you Mum ❤️',
     ],
   },
   cryptoKraker: {
